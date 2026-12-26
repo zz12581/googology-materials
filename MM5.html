@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MM5</title>
+<style>
+:root{color-scheme:light;--bg:#f6f8f7;--paper:#fff;--ink:#122e32;--muted:#40605e;--line:#c5d4d1;--accent:#00685d;--deep:#00574f;--tint:#e9f3ef;--rule:#cbdfd7;--danger:#a72c1c}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;font:16px/1.55 "Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+main{width:min(800px,calc(100% - 64px));margin:clamp(36px,9vh,124px) auto 50px}
+h1{display:flex;gap:13px;align-items:center;font:700 35px/1.2 "Segoe UI",Arial,sans-serif;letter-spacing:-1px;margin:0 0 32px}
+h1 svg{color:var(--accent)}
+svg{display:block;flex:none}
+.bar,.actions,button{display:flex;align-items:center}
+.bar{justify-content:space-between;gap:10px;min-height:38px;margin-bottom:7px}
+label,.caption{font-weight:600;letter-spacing:.025em}
+button,textarea,input{font:inherit;color:inherit;min-width:0}
+button{border:0;border-radius:8px;cursor:pointer;gap:7px;justify-content:center;font-weight:600;transition:background .13s,color .13s}
+button:focus-visible{outline:3px solid #22a18f;outline-offset:3px}
+.text{color:var(--accent);background:transparent;padding:7px 10px;margin-right:-9px;font-size:14px}
+.text:hover:not(:disabled){background:var(--tint)}
+button:disabled{opacity:.43;cursor:default}
+textarea,input,output{display:block;background:var(--paper);border:1px solid var(--line);border-radius:11px;font:500 19px/1.75 "Cascadia Mono",Consolas,Menlo,monospace;letter-spacing:.01em}
+textarea,output{width:100%;padding:16px 20px;overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;min-height:135px}
+textarea{height:135px;resize:vertical;caret-color:var(--accent)}
+textarea:focus,input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px #0886731c}
+textarea::placeholder{color:#849693}
+.actions{margin:18px 0 32px;gap:14px}
+.actions label{font-size:15px;color:var(--muted)}
+input{width:104px;height:46px;border-radius:8px;padding:0 10px 0 15px;font-size:18px}
+#expand{margin-left:auto;background:var(--accent);color:white;width:148px;height:46px;letter-spacing:.12em}
+#expand:hover:not(:disabled){background:var(--deep)}
+section{padding-top:20px;border-top:1px solid var(--line)}
+output{min-height:160px;max-height:48vh;overflow:auto;background:var(--tint);border:1px solid var(--rule);color:var(--deep);user-select:text}
+output.error{font:inherit;color:var(--danger)}
+::selection{color:#003c38;background:#a2e2d5}
+@media(max-width:560px){
+ main{width:calc(100% - 36px);margin-top:32px}h1{font-size:30px;margin-bottom:20px}h1 svg{width:29px;height:29px}
+ textarea,output{font-size:17px;padding:12px 13px}textarea{height:122px;min-height:110px}
+ .actions{gap:10px;margin:14px 0 22px}.actions label{letter-spacing:0}input{width:78px;padding:0 7px 0 10px}
+ #expand{width:clamp(84px,30vw,122px)}section{padding-top:14px}.text{padding-right:8px}
+}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--bg:#101c1d;--paper:#19292a;--ink:#e9f2f2;--muted:#bbd1cf;--line:#405655;--accent:#82dac5;--deep:#a2ebd8;--tint:#172e2c;--rule:#31534c;--danger:#ffad99}
+ #expand{color:#092623}
+}
+</style>
+</head>
+<body>
+<main>
+<h1><svg viewBox="0 0 32 32" width="33" height="33" aria-hidden="true" fill="currentColor"><rect x="1" y="22" width="8" height="8" rx="1.6"/><rect x="12" y="22" width="8" height="8" rx="1.6"/><rect x="12" y="11.5" width="8" height="8" rx="1.6"/><rect x="23" y="22" width="8" height="8" rx="1.6"/><rect x="23" y="11.5" width="8" height="8" rx="1.6"/><rect x="23" y="1" width="8" height="8" rx="1.6"/></svg>MM5</h1>
+<form id="calc" novalidate>
+<div class="bar">
+<label for="input">输入</label>
+<button type="button" id="clear" class="text" aria-label="清空输入框"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5h15M8 2.5h4M5 5l.7 11q.1 1.5 1.5 1.5h5.6q1.4 0 1.5-1.5L15 5M8.5 8.5l.2 5M11.5 8.5l-.2 5"/></svg>清空</button>
+</div>
+<textarea rows="3" id="input" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="()(1,1,1)">()(1,1,1)</textarea>
+<div class="actions">
+<label for="n">展开次数</label><input type="number" min="0" step="1" inputmode="numeric" id="n" value="2" autocomplete="off">
+<button type="submit" id="expand">展开</button>
+</div>
+</form>
+<section>
+<div class="bar">
+<label for="output">输出</label>
+<button type="button" class="text" id="reuse" disabled><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 15h6.5a4.5 4.5 0 0 0 0-9H3m4 4L3 6l4-4"/></svg>将结果作为输入</button>
+</div>
+<output id="output" for="input n" aria-live="polite" tabindex="0"></output>
+</section>
+</main>
+<script>
+'use strict'
+function MM5(){
+  'use strict'
+  const fail = s => {throw new Error(s)}
+  const capacity = () => fail('矩阵过大，请减小展开次数。')
+  const maxSize = 1000000
+  const same = (a,b) => a.length===b.length && a.every((v,i)=>v===b[i])
+  const head = a => a[0] || 0
+  const show = A => A.length ? A.map(c=>'('+c.join(',')+')').join('') : '∅'
+
+  function parse(raw){
+    const s=raw.normalize('NFKC').replace(/\s/g,'')
+    if(!s) fail('请输入矩阵。')
+    if(s==='∅' || s==='∅︎') return []
+    if(s.length>10000000) capacity()
+    if(!/^(?:\((?:\d+(?:,\d+)*)?\))+$/.test(s)) fail('请输入括号格式的矩阵，格与格之间用逗号。')
+    const parts=s.slice(1,-1).split(')(')
+    function read(short){
+      return parts.map(c=>{
+        const a=c ? c.split(short?'':',').map(Number) : []
+        while(a.length && !a[a.length-1]) a.pop()
+        return a
+      })
+    }
+    function valid(A){
+      return !A[0].length && A.every((c,i)=> c.every((v,j)=>
+         v>0 && Number.isSafeInteger(v) && (j ? v<=c[j-1] : v<=head(A[i-1])+1)))
+    }
+    let A=read(false)
+    if(!valid(A) && !s.includes(',') && !s.includes('0')) A=read(true)
+    if(A[0].length) fail('首列应为空列 ()。')
+    if(!valid(A)) fail('请检查列内顺序和列首数值。多位数与其他格之间请加逗号。')
+    return A
+  }
+
+  // A label is a list of exponent/coefficient pairs, highest exponent first.
+  function labels(C){
+    let base=[],last=[],e=0
+    return C.concat(0).map((v,j)=>{
+      if(j && C[j-1]===v) e++
+      else {base=last; e=0}
+      let t=base.length
+      while(t && base[t-2]<e) t-=2
+      last=base.slice(0,t)
+      if(t && last[t-2]===e) last[t-1]++
+      else last.push(e,1)
+      return last
+    })
+  }
+  function cmp(a,b){
+    for(let j=0;j<a.length&&j<b.length;j++) if(a[j]!==b[j])return a[j]-b[j]
+    return a.length-b.length
+  }
+  function floorIndex(H,t){
+    let l=0,h=H.length
+    while(l+1<h){
+      const j=(l+h)>>>1
+      if(cmp(H[j],t)<=0) l=j
+      else h=j
+    }
+    return l
+  }
+  function expand(A,n){
+    if(!Number.isSafeInteger(n)||n<0) fail('展开次数须为非负整数。')
+    if(!A.length) return []
+    if(!A[A.length-1].length) return A.slice(0,-1)
+    let start=A.length-1
+    while(start>0 && A[start].length) start--
+    if(A[start].length) fail('缺少空列 ()。')
+    let used=0
+    function count(k){used+=k;if(used>maxSize)capacity()}
+    A.forEach(C=>count(C.length+1))
+    let work=0
+    const spend=k=>{if((work+=k)>50000000)capacity()}
+    const B=A.slice(start), end=B.length-1, q=B[1].length
+    const L=C=>C.map(v=>v+1).concat(Array(q).fill(1))
+    function write(C,m){
+      let d=0
+      return C.map((v,j)=>{
+        d=j&&v===C[j-1]?d+1:0
+        if(d>=q*m-1) fail('主体的同值段过长。')
+        return m*v-Math.floor(d/q)
+      })
+    }
+    if(q>=2){
+      let m=2
+      while(m<=end && same(B[m],L(B[m-1])))m++
+      if(m<end && same(B[m],L(B[m-1]).slice(0,-1))){
+        let i=m
+        gaps: while(i+m<=end){
+          for(let j=1;j<m;j++) if(!same(B[i+j],L(B[i+j-1]))) break gaps
+          i+=m
+        }
+        const bodies=[]
+        for(let j=0;j<=i;j+=m){
+          const C=B[j].map(v=>Math.ceil(v/m))
+          if(!same(B[j],write(C,m))) fail('主体列的写法不符合规则。')
+          bodies.push(C)
+        }
+        if(i<end) return A.slice(0,start+i).concat(run(B.slice(i),'local'))
+        const Y=run(bodies,'group'), result=A.slice(0,start)
+        for(let j=0;j<Y.length;j++){
+          if(j) for(let k=1;k<m;k++){
+            const prev=result[result.length-1]
+            count(prev.length+q+1)
+            result.push(L(prev))
+          }
+          result.push(write(Y[j],m))
+        }
+        return result
+      }
+    }
+    return A.slice(0,start).concat(run(B,'column'))
+
+    function run(T,mode){
+      const x=T.length-1, X=T[x], v=X[X.length-1], k=v-1
+      const H=T.map(labels)
+      function trace(i,root=-1,slots=0){
+        let chain=null,first
+        const tags=[]
+        for(let j=0;j<T[i].length;j++){
+          const t=H[i][j], list=[]
+          let val=T[i][j],tag=-2
+          for(let a=0;val && a<(chain?chain.length:i);a++){
+            spend(1)
+            const c=chain?chain[a]:i-1-a, row=floorIndex(H[c],t)
+            const w=T[c][row]||0
+            if(w>=val) continue
+            if(w!==val-1) fail('父元的值须比子元小一。')
+            if(c===root) tag=row<slots && cmp(H[c][row],t)===0 ? row : -1
+            list.push(c)
+            val=w
+          }
+          if(val && mode!=='local') fail('找不到父元，请检查矩阵。')
+          if(!j) first=list
+          if(root>=0) tags.push(tag)
+          chain=list
+        }
+        return {first,last:chain,tags}
+      }
+      for(let i=1;i<x;i++)trace(i)
+      const {first,last}=trace(x)
+      let r=last[0]
+      if(r===undefined){
+        const Z=X.slice(0,-1)
+        if(k) Z.push(k)
+        return T.slice(0,-1).concat([Z])
+      }
+      if(mode==='column'){
+        const d=X.length-X.indexOf(v)
+        if(d>=2){
+          let match=-1
+          for(let j=0;j+1<first.length;j++){
+            const C=T[first[j]], next=first[j+1]
+            let a=1
+            while(C[a]===C[0])a++
+            if(!same(C.slice(a),T[next])){match=-1;break}
+            if(a===d && C[0]===v)match=next
+          }
+          if(match>=0)r=match
+        }
+      }
+      const R=T[r],s=k?R.indexOf(k):R.length
+      if(s<0)fail('根列中找不到目标值。')
+      const Z=X.slice(0,-1).concat(R.slice(s)), U=T.slice(0,-1).concat([Z])
+      if(!n)return U
+      count(n*(x-r))
+      T[x]=Z; H[x]=labels(Z)
+      const tags=[]
+      for(let i=r+1;i<=x;i++) tags.push(trace(i,r,s+1).tags)
+      for(let b=0;b<n;b++){
+        const V=U[U.length-1],lastRow=k?V.indexOf(k):V.length
+        if(lastRow<0)fail('参照列中找不到目标值。')
+        const G=labels(V.slice(0,lastRow+1)), delta=Array.from({length:s+1},()=>[])
+        spend(lastRow+s+2)
+        for(let j=0,a=0;j<=lastRow;j++){
+          while(a<s && cmp(H[r][a+1],G[j])<=0)a++
+          delta[a].push((V[j]||0)-(R[a]||0))
+        }
+        for(let i=r+1;i<=x;i++){
+          const D=[],marks=tags[i-r-1]
+          let prev=0
+          for(let j=0;j<T[i].length;j++){
+            const z=T[i][j],a=marks[j]
+            if(a<0){count(1);D.push(a===-2?z:z+prev)}
+            else {
+              if(!delta[a].length)fail('无法为源格分配参照值。')
+              count(delta[a].length)
+              for(const t of delta[a])D.push(z+t)
+              prev=delta[a][delta[a].length-1]
+            }
+          }
+          U.push(D)
+        }
+      }
+      return U
+    }
+  }
+  return {parse,show,expand}
+}
+
+function compute(s,n){
+  try{
+    const f=MM5(), A=f.parse(s)
+    return {text:f.show(f.expand(A,n))}
+  }catch(e){
+    return {error:e instanceof RangeError?'矩阵过大，请减小展开次数。':e.message}
+  }
+}
+const byId=id=>document.getElementById(id)
+const input=byId('input'), out=byId('output'), n=byId('n'), reuse=byId('reuse'), submit=byId('expand')
+let task=null
+function reset(){
+  if(task){task.terminate();task=null}
+  submit.disabled=false;reuse.disabled=true
+  out.removeAttribute('aria-busy')
+  out.className='';out.textContent=''
+}
+function finish(answer){
+  reset()
+  out.className=answer.error?'error':''
+  out.textContent=answer.error||answer.text
+  reuse.disabled=!!answer.error
+  out.scrollTop=0
+}
+function run(){
+  reset()
+  const count=n.valueAsNumber, s=input.value
+  if(!/^\d+$/.test(n.value)||!Number.isSafeInteger(count))return finish({error:'展开次数须为非负整数。'})
+  if(s.length<4000 && count<50) return finish(compute(s,count))
+  try{
+    const js=MM5.toString()+'\n'+compute.toString()+'\nonmessage=e=>postMessage(compute(...e.data))'
+    const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
+    const worker=new Worker(url)
+    URL.revokeObjectURL(url)
+    task=worker
+    submit.disabled=true
+    out.setAttribute('aria-busy','true')
+    worker.onmessage=e=>{if(task===worker)finish(e.data)}
+    worker.onerror=e=>{e.preventDefault();if(task===worker)finish(compute(s,count))}
+    worker.postMessage([s,count])
+  }catch{finish(compute(s,count))}
+}
+byId('calc').onsubmit=e=>{e.preventDefault();run()}
+input.oninput=n.oninput=reset
+input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();run()}
+}
+byId('clear').onclick=()=>{input.value='';reset();input.focus()}
+reuse.onclick=()=>{
+  input.value=out.textContent
+  reset()
+  input.focus();input.setSelectionRange(input.value.length,input.value.length)
+  input.scrollTop=input.scrollHeight
+}
+run()
+</script>
+</body>
+</html>
